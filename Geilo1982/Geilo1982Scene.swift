@@ -119,8 +119,7 @@ final class Geilo1982Scene: SKScene, SKPhysicsContactDelegate {
 
     private func addBackgrounds(w: CGFloat, h: CGFloat) {
         // Try user-supplied wood texture for the full frame
-        let bg = SKSpriteNode(imageNamed: "wood_background")
-        if bg.texture != nil {
+        if let bg = Self.makeSpriteIfAssetExists(named: "wood_background") {
             bg.position = CGPoint(x: w / 2, y: h / 2)
             bg.size = size
             bg.zPosition = -10
@@ -283,7 +282,7 @@ final class Geilo1982Scene: SKScene, SKPhysicsContactDelegate {
 
     private func addPin(at point: CGPoint) {
         let pinR: CGFloat = max(size.width * 0.006, 4)
-        let pin = SKSpriteNode(imageNamed: "brass_pin")
+        let pin = Self.makeSpriteIfAssetExists(named: "brass_pin") ?? SKSpriteNode()
         if pin.texture == nil {
             pin.size = CGSize(width: pinR * 2, height: pinR * 2)
             let circle = SKShapeNode(circleOfRadius: pinR)
@@ -425,7 +424,7 @@ final class Geilo1982Scene: SKScene, SKPhysicsContactDelegate {
         let h = size.height
         let coinR: CGFloat = max(w * 0.013, 9)
 
-        let coin = SKSpriteNode(imageNamed: "coin_1kr")
+        let coin = Self.makeSpriteIfAssetExists(named: "coin_1kr") ?? SKSpriteNode()
         if coin.texture == nil {
             coin.size = CGSize(width: coinR * 2, height: coinR * 2)
             let disc = SKShapeNode(circleOfRadius: coinR)
@@ -444,7 +443,7 @@ final class Geilo1982Scene: SKScene, SKPhysicsContactDelegate {
         }
 
         // Spawn in the launch channel, bottom-right
-        coin.position = CGPoint(x: w * 0.81, y: h * 0.08)
+        coin.position = CGPoint(x: w * 0.83, y: h * 0.08)
         coin.zPosition = 10
         coin.name = "coin"
 
@@ -467,8 +466,20 @@ final class Geilo1982Scene: SKScene, SKPhysicsContactDelegate {
     // MARK: - Touch Handling (the "knips")
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !coinInPlay, activeCoin != nil else { return }
-        knipsStart = ProcessInfo.processInfo.systemUptime
+        guard !coinInPlay else { return }
+        guard let touch = touches.first else { return }
+
+        let p = touch.location(in: self)
+        let now = ProcessInfo.processInfo.systemUptime
+
+        // "Tap on side" emulation: touching the far right edge starts the knips.
+        if p.x >= size.width * 0.91 {
+            knipsStart = now
+            return
+        }
+
+        guard activeCoin != nil else { return }
+        knipsStart = now
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -608,5 +619,12 @@ final class Geilo1982Scene: SKScene, SKPhysicsContactDelegate {
             SKAction.fadeOut(withDuration: 0.35),
             SKAction.removeFromParent()
         ]))
+    }
+
+    // MARK: - Asset helpers
+
+    private static func makeSpriteIfAssetExists(named name: String) -> SKSpriteNode? {
+        guard UIImage(named: name) != nil else { return nil }
+        return SKSpriteNode(imageNamed: name)
     }
 }
